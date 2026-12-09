@@ -1,0 +1,32 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "PBC文件核对工具",
+  "version": "0.1.0",
+  "identifier": "com.pbc.file-checker",
+  "build": {
+    "frontendDist": "../tauri-ui"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "PBC 文件核对工具",
+        "width": 1360,
+        "height": 900,
+        "minWidth": 1024,
+        "minHeight": 720,
+        "center": true
+      }
+    ],
+    "security": {
+      "capabilities": ["main-capability"]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "resources": {
+      "resources/backend/": "backend/"
+    }
+  }
+}

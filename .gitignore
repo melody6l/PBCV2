@@ -11,3 +11,6 @@ venv/
 *.egg-info/
 .DS_Store
 Thumbs.db
+node_modules/
+.pnpm-store/
+src-tauri/target/
