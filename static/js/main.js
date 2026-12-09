@@ -20,6 +20,7 @@ const API = {
     templateInfo: "/api/template-info",
     generateChecklist: "/api/generate-checklist",
     downloadChecklist: "/api/download-checklist",
+    downloadBlankChecklist: "/api/download-blank-checklist",
     uploadChecklistV2: "/api/upload-checklist-v2",
     checklistMergePreview: "/api/checklist-merge/preview",
     checklistMergeCommit: "/api/checklist-merge/commit",
@@ -566,6 +567,7 @@ function initTemplatePanel() {
 
     document.getElementById("gen-checklist-btn").addEventListener("click", generateChecklist);
     document.getElementById("download-template-btn").addEventListener("click", downloadChecklist);
+    document.getElementById("download-blank-template-btn").addEventListener("click", downloadBlankChecklist);
     document.getElementById("re-gen-btn").addEventListener("click", resetTemplate);
 
     const uploadBtn = document.getElementById("upload-filled-btn");
@@ -817,6 +819,29 @@ async function downloadChecklist() {
         showToast("正在下载清单...", "success");
     } catch (e) {
         showToast("下载失败: " + e.message, "error");
+    }
+}
+
+async function downloadBlankChecklist() {
+    try {
+        const response = await fetch(API.downloadBlankChecklist);
+        if (!response.ok) {
+            const err = await response.json().catch(() => ({}));
+            showToast(err.error || "空白模板下载失败", "error");
+            return;
+        }
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "PBC需求清单_空白模板.xlsx";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+        showToast("空白模板已开始下载", "success");
+    } catch (e) {
+        showToast("空白模板下载失败: " + e.message, "error");
     }
 }
 
@@ -3959,7 +3984,7 @@ const LLM_PRESETS = {
     "deepseek": { model: "deepseek-v4-flash", base_url: "https://api.deepseek.com/v1" },
     "openai-gpt4o-mini": { model: "gpt-4o-mini", base_url: "https://api.openai.com/v1" },
     "openai-gpt4o": { model: "gpt-4o", base_url: "https://api.openai.com/v1" },
-    "zhipu-glm4": { model: "glm-4", base_url: "https://open.bigmodel.cn/api/paas/v4" },
+    "zhipu-glm4": { model: "glm-5.3-flash", base_url: "https://open.bigmodel.cn/api/paas/v4" },
     "qwen": { model: "qwen-plus", base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1" },
     "ollama": { model: "qwen2.5:7b", base_url: "http://localhost:11434/v1" },
     "dify-chat": { model: "", base_url: "" },

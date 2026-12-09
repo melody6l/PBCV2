@@ -96,7 +96,7 @@ PBC 文件核对工具是一款专为**审计场景**设计的桌面工具，帮
 
 | 功能 | 作用说明 |
 |------|----------|
-| **多模型支持** | 支持通义千问（推荐）、OpenAI GPT-4o、DeepSeek、Kimi、MiniMax、智谱 GLM-4、Ollama 本地模型 |
+| **多模型支持** | 支持通义千问（推荐）、OpenAI GPT-4o、DeepSeek、Kimi、MiniMax、智谱 GLM-5.3-Flash、Ollama 本地模型 |
 | **分层 AI 匹配** | 先用低成本 fast 模型（如 qwen-flash）快速匹配，低置信度条目自动升级到 plus 模型复核，兼顾速度与准确率 |
 | **语义理解** | LLM 能理解中英文对应、业务含义匹配（如"银行存款明细表" ↔ "Bank Deposit Detail.xlsx"），覆盖规则匹配无法处理的复杂情况 |
 

@@ -46,7 +46,7 @@ MODEL_PRESETS = {
         "base_url": "https://api.minimax.chat/v1",
     },
     "zhipu-glm4": {
-        "model": "glm-4",
+        "model": "glm-5.3-flash",
         "base_url": "https://open.bigmodel.cn/api/paas/v4",
     },
     "qwen": {

@@ -313,7 +313,7 @@ def export_checklist_with_status(file_path):
     return file_path
 
 
-def generate_checklist_from_memory(tpl_data):
+def generate_checklist_from_memory(tpl_data, output_target=None):
     """
     从内存中的 checklist_template 数据生成 Excel 文件，供下载用。
 
@@ -425,12 +425,13 @@ def generate_checklist_from_memory(tpl_data):
     ws_company.column_dimensions["A"].width = 30
     ws_company.column_dimensions["B"].width = 14
 
-    # 保存
-    uploads_dir = get_data_dir("uploads")
-    output_path = os.path.join(uploads_dir, "PBC需求清单_待填写.xlsx")
-    wb.save(output_path)
+    # 保存；下载空白模板时可直接写入内存，避免产生或覆盖磁盘文件。
+    if output_target is None:
+        uploads_dir = get_data_dir("uploads")
+        output_target = os.path.join(uploads_dir, "PBC需求清单_待填写.xlsx")
+    wb.save(output_target)
     wb.close()
-    return output_path
+    return output_target
 
 
 # ====== 行管理：新增 / 编辑 / 删除 ======

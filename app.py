@@ -9,6 +9,7 @@ import uuid
 import urllib.parse
 import time
 import subprocess
+from io import BytesIO
 from flask import Flask, request, jsonify, render_template, send_file, make_response
 from path_utils import get_bundle_path, get_data_dir
 from matcher import (
@@ -49,6 +50,12 @@ app.static_folder = get_bundle_path("static")
 # 上传文件存入用户数据目录
 app.config["UPLOAD_FOLDER"] = get_data_dir("uploads")
 os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+
+
+@app.route("/api/health", methods=["GET"])
+def health_check():
+    """供桌面外壳确认 Flask 后端已完成启动。"""
+    return jsonify({"status": "ok"})
 
 
 # ====== 会话隔离（替代原来的全局 state） ======
@@ -890,6 +897,24 @@ def download_checklist():
         return send_file(file_path, as_attachment=True, download_name="PBC需求清单_待填写.xlsx")
 
     return jsonify({"error": "请先生成PBC需求清单"}), 400
+
+
+@app.route("/api/download-blank-checklist", methods=["GET"])
+def download_blank_checklist():
+    """下载无需预选科目的空白 PBC 清单模板。"""
+    output = BytesIO()
+    generate_checklist_from_memory({
+        "companies": [],
+        "company_names": [],
+        "items": [],
+    }, output_target=output)
+    output.seek(0)
+    return send_file(
+        output,
+        as_attachment=True,
+        download_name="PBC需求清单_空白模板.xlsx",
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
 
 
 @app.route("/api/upload-checklist-v2", methods=["POST"])
@@ -2001,6 +2026,10 @@ def do_llm_match():
         return jsonify({"error": "请选择模型"}), 400
     if not api_key and provider != "ollama":
         return jsonify({"error": "请输入API Key"}), 400
+    for field, label in (("api_key", "API Key"), ("base_url", "Base URL")):
+        val = config.get(field, "")
+        if val and not val.isascii():
+            return jsonify({"error": f"{label} 含中文全角字符（多为中文输入法下的冒号、空格等），请清空后切换英文输入法重新粘贴"}), 400
     if not s["match_results"]:
         return jsonify({"error": "请先执行规则匹配"}), 400
 
@@ -2142,6 +2171,10 @@ def do_content_match():
         return jsonify({"error": "请选择模型"}), 400
     if not api_key and provider != "ollama":
         return jsonify({"error": "请输入API Key"}), 400
+    for field, label in (("api_key", "API Key"), ("base_url", "Base URL")):
+        val = config.get(field, "")
+        if val and not val.isascii():
+            return jsonify({"error": f"{label} 含中文全角字符（多为中文输入法下的冒号、空格等），请清空后切换英文输入法重新粘贴"}), 400
     if not s["match_results"]:
         return jsonify({"error": "请先执行规则匹配"}), 400
 
@@ -2734,30 +2767,52 @@ def api_project_delete():
 # ====== 启动 ======
 
 if __name__ == "__main__":
+    import argparse
     import atexit
     import threading
     import webbrowser
+
+    parser = argparse.ArgumentParser(description="PBC 文件核对工具")
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=5001)
+    parser.add_argument(
+        "--desktop",
+        action="store_true",
+        help="由 Tauri 等桌面外壳托管：不打开浏览器、不启用调试重载器",
+    )
+    args = parser.parse_args()
+
     atexit.register(session_store.shutdown)
 
     # 是否为 PyInstaller 打包运行
     is_frozen = getattr(sys, "frozen", False)
 
-    if is_frozen:
+    if args.desktop:
+        # 标准输出由桌面外壳读取；实际可用性仍以 /api/health 为准。
+        print(
+            json.dumps(
+                {"event": "starting", "host": args.host, "port": args.port},
+                ensure_ascii=False,
+            ),
+            flush=True,
+        )
+        app.run(host=args.host, port=args.port, debug=False, use_reloader=False)
+    elif is_frozen:
         # 打包后直接启动浏览器，不加 debug 模式（避免双进程）
         def _open_browser():
-            webbrowser.open("http://127.0.0.1:5001")
+            webbrowser.open(f"http://{args.host}:{args.port}")
         threading.Timer(1.5, _open_browser).start()
         # 打包后 stdout 可能是 GBK 编码，避免 emoji 报错
         try:
             print("\U0001f680 PBC审计工具已启动，浏览器将自动打开...")
         except UnicodeEncodeError:
             print("PBC审计工具已启动，浏览器将自动打开...")
-        app.run(debug=False, port=5001)
+        app.run(host=args.host, debug=False, port=args.port)
     else:
         # 开发环境：只在 reloader 子进程中打开浏览器，避免 debug 模式弹出两个标签页
         if os.environ.get("WERKZEUG_RUN_MAIN") == "true":
             def _open_browser():
-                webbrowser.open("http://127.0.0.1:5001")
+                webbrowser.open(f"http://{args.host}:{args.port}")
             threading.Timer(1.0, _open_browser).start()
         print("\U0001f680 启动中，稍后将自动打开浏览器...")
-        app.run(debug=True, port=5001)
+        app.run(host=args.host, debug=True, port=args.port)
